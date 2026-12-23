@@ -1,0 +1,8 @@
+*.test
+*.out
+*.prof
+/bin/
+/ndx-pg-proxy
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,44 @@
+name: Go checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Check formatting
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: Build
+        run: go build ./...
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Cross-build BSD, Linux ARM64, and macOS
+        run: |
+          for target in linux/arm64 darwin/arm64 openbsd/amd64 openbsd/arm64 freebsd/amd64 freebsd/arm64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            echo "Building $os/$arch"
+            GOOS="$os" GOARCH="$arch" go build ./...
+          done
